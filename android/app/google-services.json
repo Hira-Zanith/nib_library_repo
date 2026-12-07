@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "133519681121",
+    "project_id": "nib-library",
+    "storage_bucket": "nib-library.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133519681121:android:914d169f6edbe749a62c20",
+        "android_client_info": {
+          "package_name": "com.example.nib_library"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5IQU0Qvxp1teeu_YdRtn930udv8vCGtA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
