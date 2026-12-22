@@ -12,9 +12,31 @@ class BookCard extends StatelessWidget {
     required this.onTap,
   });
 
+  // Function បម្លែង Link GitHub (/blob/) និង Google Drive ទៅជា Direct Link
+  String _directImageUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return '';
+
+    if (trimmed.contains('github.com/') && trimmed.contains('/blob/')) {
+      return trimmed
+          .replaceFirst(
+              'https://github.com/', 'https://raw.githubusercontent.com/')
+          .replaceFirst('/blob/', '/');
+    }
+
+    final driveRegex = RegExp(r'/d/([a-zA-Z0-9_-]+)');
+    final match = driveRegex.firstMatch(trimmed);
+    if (trimmed.contains('drive.google.com') && match != null) {
+      return 'https://drive.google.com/uc?export=download&id=${match.group(1)}';
+    }
+
+    return trimmed;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool available = book.isAvailable;
+    final String coverUrl = _directImageUrl(book.coverUrl);
 
     return Card(
       elevation: 2,
@@ -29,11 +51,11 @@ class BookCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  book.coverUrl.isNotEmpty
+                  coverUrl.isNotEmpty
                       ? Image.network(
-                          book.coverUrl,
+                          coverUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _placeholderCover(),
+                          errorBuilder: (_, _, _) => _placeholderCover(),
                         )
                       : _placeholderCover(),
                   Positioned(
@@ -45,7 +67,9 @@ class BookCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: available ? Colors.green.shade700 : Colors.red.shade700,
+                        color: available
+                            ? Colors.green.shade700
+                            : Colors.red.shade700,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
