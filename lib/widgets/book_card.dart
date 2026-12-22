@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../localization/app_locale.dart';
 import '../models/book_model.dart';
+import '../services/book_service.dart';
 
 class BookCard extends StatelessWidget {
   final BookModel book;
@@ -12,31 +13,10 @@ class BookCard extends StatelessWidget {
     required this.onTap,
   });
 
-  // Function បម្លែង Link GitHub (/blob/) និង Google Drive ទៅជា Direct Link
-  String _directImageUrl(String url) {
-    final trimmed = url.trim();
-    if (trimmed.isEmpty) return '';
-
-    if (trimmed.contains('github.com/') && trimmed.contains('/blob/')) {
-      return trimmed
-          .replaceFirst(
-              'https://github.com/', 'https://raw.githubusercontent.com/')
-          .replaceFirst('/blob/', '/');
-    }
-
-    final driveRegex = RegExp(r'/d/([a-zA-Z0-9_-]+)');
-    final match = driveRegex.firstMatch(trimmed);
-    if (trimmed.contains('drive.google.com') && match != null) {
-      return 'https://drive.google.com/uc?export=download&id=${match.group(1)}';
-    }
-
-    return trimmed;
-  }
-
   @override
   Widget build(BuildContext context) {
     final bool available = book.isAvailable;
-    final String coverUrl = _directImageUrl(book.coverUrl);
+    final String coverUrl = BookService.convertToDirectUrl(book.coverUrl);
 
     return Card(
       elevation: 2,

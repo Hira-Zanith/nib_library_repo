@@ -44,6 +44,14 @@ class BorrowService {
     DocumentReference recordRef = _db.collection('borrow_records').doc(recordId);
 
     await _db.runTransaction((transaction) async {
+      DocumentSnapshot recordSnap = await transaction.get(recordRef);
+      if (!recordSnap.exists) {
+        throw Exception('រកមិនឃើញសំណើខ្ចីនេះក្នុងប្រព័ន្ធទេ។');
+      }
+      if (recordSnap.get('status') != 'pending') {
+        throw Exception('សំណើនេះត្រូវបានដំណើរការរួចហើយ។');
+      }
+
       DocumentSnapshot bookSnap = await transaction.get(bookRef);
       if (!bookSnap.exists) {
         throw Exception('រកមិនឃើញសៀវភៅនេះក្នុងប្រព័ន្ធទេ។');
@@ -64,16 +72,43 @@ class BorrowService {
     });
   }
 
+  // Admin: បដិសេធសំណើខ្ចីសៀវភៅ
+  Future<void> rejectBorrow(String recordId) async {
+    DocumentReference recordRef = _db.collection('borrow_records').doc(recordId);
+
+    await _db.runTransaction((transaction) async {
+      DocumentSnapshot recordSnap = await transaction.get(recordRef);
+      if (!recordSnap.exists) {
+        throw Exception('រកមិនឃើញសំណើខ្ចីនេះក្នុងប្រព័ន្ធទេ។');
+      }
+      if (recordSnap.get('status') != 'pending') {
+        throw Exception('សំណើនេះត្រូវបានដំណើរការរួចហើយ។');
+      }
+
+      transaction.update(recordRef, {'status': 'rejected'});
+    });
+  }
+
   // Admin: បញ្ជាក់ការសងសៀវភៅ និងបូកស្តុកចូលវិញ
   Future<void> returnBook(String recordId, String bookId) async {
     DocumentReference bookRef = _db.collection('books').doc(bookId);
     DocumentReference recordRef = _db.collection('borrow_records').doc(recordId);
 
     await _db.runTransaction((transaction) async {
+      DocumentSnapshot recordSnap = await transaction.get(recordRef);
+      if (!recordSnap.exists) {
+        throw Exception('រកមិនឃើញកំណត់ត្រាខ្ចីនេះក្នុងប្រព័ន្ធទេ។');
+      }
+      if (recordSnap.get('status') != 'borrowed') {
+        throw Exception('កំណត់ត្រានេះមិនមែនស្ថានភាពកំពុងខ្ចីទេ។');
+      }
+
       DocumentSnapshot bookSnap = await transaction.get(bookRef);
       if (bookSnap.exists) {
         int available = (bookSnap.get('availableCopies') ?? 0).toInt();
-        transaction.update(bookRef, {'availableCopies': available + 1});
+        int total = (bookSnap.get('totalCopies') ?? available + 1).toInt();
+        int nextAvailable = (available + 1).clamp(0, total);
+        transaction.update(bookRef, {'availableCopies': nextAvailable});
       }
 
       transaction.update(recordRef, {

@@ -112,6 +112,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             child: Column(
               children: [
+                if (snapshot.hasError)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      isKhmer
+                          ? 'មិនអាចទាញព័ត៌មានគណនីបានទេ៖ ${snapshot.error}'
+                          : 'Could not load profile: ${snapshot.error}',
+                      style: const TextStyle(
+                        color: Color(0xFFB91C1C),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
                 // Branded Hero Profile Card
                 Container(
                   width: double.infinity,

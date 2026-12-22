@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_locale.dart';
 import '../../models/book_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/book_service.dart';
 import '../../services/borrow_service.dart';
 import 'pdf_reader_screen.dart';
 
@@ -18,27 +19,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   final _authService = AuthService();
   final _borrowService = BorrowService();
   bool _isSubmitting = false;
-
-  // Function បម្លែង Link GitHub (/blob/) និង Google Drive ទៅជា Direct Link
-  String _directImageUrl(String url) {
-    final trimmed = url.trim();
-    if (trimmed.isEmpty) return '';
-
-    if (trimmed.contains('github.com/') && trimmed.contains('/blob/')) {
-      return trimmed
-          .replaceFirst(
-              'https://github.com/', 'https://raw.githubusercontent.com/')
-          .replaceFirst('/blob/', '/');
-    }
-
-    final driveRegex = RegExp(r'/d/([a-zA-Z0-9_-]+)');
-    final match = driveRegex.firstMatch(trimmed);
-    if (trimmed.contains('drive.google.com') && match != null) {
-      return 'https://drive.google.com/uc?export=download&id=${match.group(1)}';
-    }
-
-    return trimmed;
-  }
 
   Future<void> _requestBorrow() async {
     final user = _authService.currentUser;
@@ -59,7 +39,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         userName: userName,
         bookId: widget.book.id,
         bookTitle: widget.book.title,
-        bookCoverUrl: _directImageUrl(widget.book.coverUrl),
+        bookCoverUrl: BookService.convertToDirectUrl(widget.book.coverUrl),
       );
 
       if (!mounted) return;
@@ -93,7 +73,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final bool available = widget.book.isAvailable;
-    final String coverUrl = _directImageUrl(widget.book.coverUrl);
+    final String coverUrl = BookService.convertToDirectUrl(widget.book.coverUrl);
 
     return Scaffold(
       appBar: AppBar(title: Text(AppLocale.t('book_details'))),

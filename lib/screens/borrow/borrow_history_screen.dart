@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../localization/app_locale.dart';
 import '../../models/borrow_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/book_service.dart';
 import '../../services/borrow_service.dart';
 
 class BorrowHistoryScreen extends StatefulWidget {
@@ -119,6 +120,17 @@ class _BorrowHistoryScreenState extends State<BorrowHistoryScreen> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'Error: ${snapshot.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
                 final records = snapshot.data ?? [];
                 if (records.isEmpty) {
                   return Center(child: Text(AppLocale.t('no_borrow_history')));
@@ -147,20 +159,22 @@ class _BorrowHistoryScreenState extends State<BorrowHistoryScreen> {
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   itemCount: filtered.length,
-                  separatorBuilder: (_,_) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final item = filtered[index];
+                    final coverUrl =
+                        BookService.convertToDirectUrl(item.bookCoverUrl);
                     final subtitleText = item.dueDate != null
                         ? '${AppLocale.t('due_date')}: ${DateFormat('dd MMM yyyy').format(item.dueDate!)}'
                         : '${AppLocale.t('request_date')}: ${DateFormat('dd MMM yyyy').format(item.requestDate)}';
 
                     return Card(
                       child: ListTile(
-                        leading: item.bookCoverUrl.isNotEmpty
+                        leading: coverUrl.isNotEmpty
                             ? ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
                                 child: Image.network(
-                                  item.bookCoverUrl,
+                                  coverUrl,
                                   width: 42,
                                   height: 56,
                                   fit: BoxFit.cover,
