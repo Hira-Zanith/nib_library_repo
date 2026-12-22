@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../admin/admin_dashboard_screen.dart';
 import '../borrow/borrow_history_screen.dart';
-import '../localization/app_locale.dart';
-import '../models/user_model.dart';
+import '../../localization/app_locale.dart';
+import '../../models/user_model.dart';
 import '../profile/profile_screen.dart';
-import '../services/auth_service.dart';
+import '../../services/auth_service.dart';
 import 'home_screen.dart';
 
 class MainNavigation extends StatefulWidget {
@@ -17,6 +17,17 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   final _authService = AuthService();
   int _currentIndex = 0;
+  Future<UserModel>? _userDataFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    final currentUser = _authService.currentUser;
+    if (currentUser != null) {
+      // ហៅ Firestore តែម្តងគត់ពេលបើក Screen ដំបូង
+      _userDataFuture = _authService.getUserData(currentUser.uid);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +37,7 @@ class _MainNavigationState extends State<MainNavigation> {
     }
 
     return FutureBuilder<UserModel>(
-      future: _authService.getUserData(currentUser.uid),
+      future: _userDataFuture,
       builder: (context, snapshot) {
         final bool isAdmin = snapshot.data?.role == 'admin';
 
@@ -40,7 +51,8 @@ class _MainNavigationState extends State<MainNavigation> {
           body: screens[_currentIndex],
           bottomNavigationBar: NavigationBar(
             selectedIndex: _currentIndex,
-            onDestinationSelected: (index) => setState(() => _currentIndex = index),
+            onDestinationSelected: (index) =>
+                setState(() => _currentIndex = index),
             destinations: [
               NavigationDestination(
                 icon: const Icon(Icons.menu_book_outlined),
@@ -48,9 +60,15 @@ class _MainNavigationState extends State<MainNavigation> {
                 label: AppLocale.t('nav_library'),
               ),
               NavigationDestination(
-                icon: Icon(isAdmin ? Icons.admin_panel_settings_outlined : Icons.history),
-                selectedIcon: Icon(isAdmin ? Icons.admin_panel_settings : Icons.history),
-                label: isAdmin ? AppLocale.t('nav_admin') : AppLocale.t('nav_borrows'),
+                icon: Icon(
+                  isAdmin ? Icons.admin_panel_settings_outlined : Icons.history,
+                ),
+                selectedIcon: Icon(
+                  isAdmin ? Icons.admin_panel_settings : Icons.history,
+                ),
+                label: isAdmin
+                    ? AppLocale.t('nav_admin')
+                    : AppLocale.t('nav_borrows'),
               ),
               NavigationDestination(
                 icon: const Icon(Icons.person_outline),

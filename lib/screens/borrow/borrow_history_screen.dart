@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../localization/app_locale.dart';
-import '../models/borrow_model.dart';
-import '../services/auth_service.dart';
-import '../services/borrow_service.dart';
+import '../../localization/app_locale.dart';
+import '../../models/borrow_model.dart';
+import '../../services/auth_service.dart';
+import '../../services/borrow_service.dart';
 
 class BorrowHistoryScreen extends StatefulWidget {
   const BorrowHistoryScreen({super.key});
@@ -147,7 +147,7 @@ class _BorrowHistoryScreenState extends State<BorrowHistoryScreen> {
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_,_) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final item = filtered[index];
                     final subtitleText = item.dueDate != null
@@ -164,7 +164,7 @@ class _BorrowHistoryScreenState extends State<BorrowHistoryScreen> {
                                   width: 42,
                                   height: 56,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
+                                  errorBuilder: (_, _, _) =>
                                       const Icon(Icons.book_outlined),
                                 ),
                               )

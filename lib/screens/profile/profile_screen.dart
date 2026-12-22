@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../localization/app_locale.dart';
-import '../models/user_model.dart';
-import '../services/auth_service.dart';
+import '../../localization/app_locale.dart';
+import '../../models/user_model.dart';
+import '../../services/auth_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,9 +13,20 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _authService = AuthService();
+  Future<UserModel>? _userDataFuture;
 
   static const Color _navyColor = Color(0xFF0B1E59);
   static const Color _royalBlue = Color(0xFF1E3A8A);
+
+  @override
+  void initState() {
+    super.initState();
+    final user = _authService.currentUser;
+    if (user != null) {
+      // រក្សាទុក Future ក្នុង initState() ដើម្បីកុំឱ្យអាន Firestore ដដែលៗ
+      _userDataFuture = _authService.getUserData(user.uid);
+    }
+  }
 
   String _initials(String name, String email) {
     final source = name.trim().isNotEmpty ? name.trim() : email.trim();
@@ -87,7 +98,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         elevation: 0,
       ),
       body: FutureBuilder<UserModel>(
-        future: user != null ? _authService.getUserData(user.uid) : null,
+        future: _userDataFuture,
         builder: (context, snapshot) {
           final profile = snapshot.data;
           final fullName = profile?.fullName.isNotEmpty == true

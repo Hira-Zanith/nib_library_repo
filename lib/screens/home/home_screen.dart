@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../borrow/borrow_history_screen.dart';
-import '../localization/app_locale.dart';
-import '../models/book_model.dart';
-import '../services/book_service.dart';
-import '../widgets/book_card.dart';
+import '../../localization/app_locale.dart';
+import '../../models/book_model.dart';
+import '../../services/book_service.dart';
+import '../../widgets/book_card.dart';
 import 'book_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -21,7 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const Color _navyColor = Color(0xFF0B1E59);
 
-  final List _categories = [
+  final List<Map<String, String>> _categories = const [
     {'value': 'All', 'key': 'cat_all'},
     {'value': 'Programming', 'key': 'cat_programming'},
     {'value': 'Networking', 'key': 'cat_networking'},
@@ -91,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            if (trailing != null) trailing,
+            ?trailing,
           ],
         ),
       ),
@@ -193,7 +193,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                     _buildMenuRow(
-                      title: isKhmer ? 'ប្តូរទៅភាសាអង់គ្លេស' : 'ប្តូរទៅភាសាខ្មែរ',
+                      title:
+                          isKhmer ? 'ប្តូរទៅភាសាអង់គ្លេស' : 'ប្តូរទៅភាសាខ្មែរ',
                       horizontalPadding: 32,
                       verticalPadding: 13,
                       onTap: () {
@@ -368,12 +369,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final item = _categories[index];
-                  final value = item['value'] as String;
+                  final value = item['value']!;
                   final isSelected = _selectedCategory == value;
                   return ChoiceChip(
-                    label: Text(AppLocale.t(item['key'] as String)),
+                    label: Text(AppLocale.t(item['key']!)),
                     selected: isSelected,
-                    onSelected: (_) => setState(() => _selectedCategory = value),
+                    onSelected: (_) =>
+                        setState(() => _selectedCategory = value),
                   );
                 },
               ),
@@ -383,10 +385,22 @@ class _HomeScreenState extends State<HomeScreen> {
             // Books Grid
             Expanded(
               child: StreamBuilder<List<BookModel>>(
-                stream: _bookService.getBooksStream(category: _selectedCategory),
+                stream:
+                    _bookService.getBooksStream(category: _selectedCategory),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Text(
+                          'Error: ${snapshot.error}',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    );
                   }
                   final books = snapshot.data ?? [];
                   if (books.isEmpty) {

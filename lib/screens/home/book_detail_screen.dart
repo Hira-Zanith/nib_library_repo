@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../localization/app_locale.dart';
-import '../models/book_model.dart';
-import '../services/auth_service.dart';
-import '../services/borrow_service.dart';
+import '../../localization/app_locale.dart';
+import '../../models/book_model.dart';
+import '../../services/auth_service.dart';
+import '../../services/borrow_service.dart';
 import 'pdf_reader_screen.dart';
 
 class BookDetailScreen extends StatefulWidget {
@@ -18,6 +18,27 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   final _authService = AuthService();
   final _borrowService = BorrowService();
   bool _isSubmitting = false;
+
+  // Function បម្លែង Link GitHub (/blob/) និង Google Drive ទៅជា Direct Link
+  String _directImageUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return '';
+
+    if (trimmed.contains('github.com/') && trimmed.contains('/blob/')) {
+      return trimmed
+          .replaceFirst(
+              'https://github.com/', 'https://raw.githubusercontent.com/')
+          .replaceFirst('/blob/', '/');
+    }
+
+    final driveRegex = RegExp(r'/d/([a-zA-Z0-9_-]+)');
+    final match = driveRegex.firstMatch(trimmed);
+    if (trimmed.contains('drive.google.com') && match != null) {
+      return 'https://drive.google.com/uc?export=download&id=${match.group(1)}';
+    }
+
+    return trimmed;
+  }
 
   Future<void> _requestBorrow() async {
     final user = _authService.currentUser;
@@ -38,7 +59,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         userName: userName,
         bookId: widget.book.id,
         bookTitle: widget.book.title,
-        bookCoverUrl: widget.book.coverUrl,
+        bookCoverUrl: _directImageUrl(widget.book.coverUrl),
       );
 
       if (!mounted) return;
@@ -56,9 +77,23 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     }
   }
 
+  Widget _buildCoverPlaceholder() {
+    return Container(
+      height: 240,
+      width: 170,
+      color: const Color(0xFFE2E8F0),
+      child: const Icon(
+        Icons.menu_book_rounded,
+        size: 64,
+        color: Color(0xFF0B1E59),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool available = widget.book.isAvailable;
+    final String coverUrl = _directImageUrl(widget.book.coverUrl);
 
     return Scaffold(
       appBar: AppBar(title: Text(AppLocale.t('book_details'))),
@@ -70,19 +105,26 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             Center(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: widget.book.coverUrl.isNotEmpty
+                child: coverUrl.isNotEmpty
                     ? Image.network(
-                        widget.book.coverUrl,
+                        coverUrl,
                         height: 240,
                         width: 170,
                         fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Container(
+                            height: 240,
+                            width: 170,
+                            color: const Color(0xFFE2E8F0),
+                            child: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        },
+                        errorBuilder: (_, _, _) => _buildCoverPlaceholder(),
                       )
-                    : Container(
-                        height: 240,
-                        width: 170,
-                        color: const Color(0xFFE2E8F0),
-                        child: const Icon(Icons.menu_book_rounded, size: 64),
-                      ),
+                    : _buildCoverPlaceholder(),
               ),
             ),
             const SizedBox(height: 20),
@@ -98,7 +140,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                         ? '${AppLocale.t('available')} (${widget.book.availableCopies}/${widget.book.totalCopies})'
                         : AppLocale.t('out_of_stock'),
                     style: TextStyle(
-                      color: available ? Colors.green.shade900 : Colors.red.shade900,
+                      color: available
+                          ? Colors.green.shade900
+                          : Colors.red.shade900,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -154,7 +198,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (widget.book.pdfUrl.isNotEmpty) const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: (!available || _isSubmitting) ? null : _requestBorrow,
+                    onPressed:
+                        (!available || _isSubmitting) ? null : _requestBorrow,
                     icon: const Icon(Icons.bookmark_add_outlined),
                     label: Text(
                       _isSubmitting

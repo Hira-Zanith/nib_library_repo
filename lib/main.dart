@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/home/main_navigation.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,14 +21,26 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'NIB Library',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(primarySwatch: Colors.blue),
-      home: const Scaffold(
-        body: Center(
-          child: Text(
-            'NIB Library - Firebase Connected!',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-        ),
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        useMaterial3: true,
+      ),
+      // ពិនិត្យស្ថានភាព Login ដោយស្វ័យប្រវត្តិ
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          // បើ Login រួចហើយ ចូលទៅ MainNavigation
+          if (snapshot.hasData) {
+            return const MainNavigation();
+          }
+          // បើមិនទាន់ Login ចូលទៅ LoginScreen
+          return const LoginScreen();
+        },
       ),
     );
   }
