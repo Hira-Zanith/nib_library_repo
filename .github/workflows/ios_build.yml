@@ -1,0 +1,38 @@
+name: Build iOS (No Codesign)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: # អាចចុច Run ដោយដៃលើ GitHub បាន
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS (.app without signing)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package as unsigned IPA
+        run: |
+          mkdir -p build/ios/iphoneos/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/
+          cd build/ios/iphoneos
+          zip -r nib_library_unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NIB-Library-iOS
+          path: build/ios/iphoneos/nib_library_unsigned.ipa
