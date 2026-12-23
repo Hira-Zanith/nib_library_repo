@@ -4,13 +4,15 @@ import '../../models/book_model.dart';
 import '../../models/borrow_model.dart';
 import '../../services/book_service.dart';
 import '../../services/borrow_service.dart';
+import '../../services/category_service.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
 
   Future<void> _showBookFormDialog(
     BuildContext context,
-    BookService bookService, {
+    BookService bookService,
+    CategoryService categoryService, {
     BookModel? existingBook,
   }) async {
     await showDialog<void>(
@@ -18,8 +20,19 @@ class AdminDashboardScreen extends StatelessWidget {
       barrierDismissible: false,
       builder: (_) => _BookFormDialog(
         bookService: bookService,
+        categoryService: categoryService,
         existingBook: existingBook,
       ),
+    );
+  }
+
+  Future<void> _showManageCategoriesDialog(
+    BuildContext context,
+    CategoryService categoryService,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _ManageCategoriesDialog(categoryService: categoryService),
     );
   }
 
@@ -67,12 +80,21 @@ class AdminDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final bookService = BookService();
     final borrowService = BorrowService();
+    final categoryService = CategoryService();
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
           title: Text(AppLocale.t('admin_panel')),
+          actions: [
+            IconButton(
+              tooltip: 'គ្រប់គ្រងប្រភេទសៀវភៅ (Catalog)',
+              icon: const Icon(Icons.category_outlined),
+              onPressed: () =>
+                  _showManageCategoriesDialog(context, categoryService),
+            ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(
@@ -87,7 +109,8 @@ class AdminDashboardScreen extends StatelessWidget {
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _showBookFormDialog(context, bookService),
+          onPressed: () =>
+              _showBookFormDialog(context, bookService, categoryService),
           icon: const Icon(Icons.add),
           label: Text(AppLocale.t('add_book')),
         ),
@@ -240,6 +263,7 @@ class AdminDashboardScreen extends StatelessWidget {
                               onPressed: () => _showBookFormDialog(
                                 context,
                                 bookService,
+                                categoryService,
                                 existingBook: book,
                               ),
                             ),
@@ -270,12 +294,136 @@ class AdminDashboardScreen extends StatelessWidget {
   }
 }
 
+class _ManageCategoriesDialog extends StatefulWidget {
+  final CategoryService categoryService;
+
+  const _ManageCategoriesDialog({required this.categoryService});
+
+  @override
+  State<_ManageCategoriesDialog> createState() =>
+      _ManageCategoriesDialogState();
+}
+
+class _ManageCategoriesDialogState extends State<_ManageCategoriesDialog> {
+  final TextEditingController _catCtrl = TextEditingController();
+  bool _isAdding = false;
+
+  @override
+  void dispose() {
+    _catCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addCategory() async {
+    setState(() => _isAdding = true);
+    try {
+      await widget.categoryService.addCategory(_catCtrl.text);
+      _catCtrl.clear();
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } finally {
+      if (mounted) setState(() => _isAdding = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('គ្រប់គ្រងប្រភេទសៀវភៅ (Catalog)'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _catCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'ឈ្មោះប្រភេទថ្មី',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => _isAdding ? null : _addCategory(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: _isAdding ? null : _addCategory,
+                  icon: _isAdding
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.add),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 220,
+              child: StreamBuilder<List<CategoryItem>>(
+                stream: widget.categoryService.getCategoryItemsStream(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Error: ${snapshot.error}'));
+                  }
+                  final items = snapshot.data ?? [];
+                  if (items.isEmpty) {
+                    return const Center(
+                      child: Text('មិនទាន់មានប្រភេទសៀវភៅទេ។'),
+                    );
+                  }
+                  return ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (_, i) {
+                      final item = items[i];
+                      return ListTile(
+                        title: Text(item.name),
+                        trailing: IconButton(
+                          icon: Icon(
+                            Icons.delete_outline,
+                            color: Colors.red.shade700,
+                          ),
+                          onPressed: () =>
+                              widget.categoryService.deleteCategory(item.id),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('បិទ'),
+        ),
+      ],
+    );
+  }
+}
+
 class _BookFormDialog extends StatefulWidget {
   final BookService bookService;
+  final CategoryService categoryService;
   final BookModel? existingBook;
 
   const _BookFormDialog({
     required this.bookService,
+    required this.categoryService,
     this.existingBook,
   });
 
@@ -284,14 +432,6 @@ class _BookFormDialog extends StatefulWidget {
 }
 
 class _BookFormDialogState extends State<_BookFormDialog> {
-  static const List<String> _categories = [
-    'Programming',
-    'Networking',
-    'Database',
-    'Business',
-    'General',
-  ];
-
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleCtrl;
   late final TextEditingController _authorCtrl;
@@ -299,7 +439,7 @@ class _BookFormDialogState extends State<_BookFormDialog> {
   late final TextEditingController _coverCtrl;
   late final TextEditingController _pdfCtrl;
   late final TextEditingController _copiesCtrl;
-  late String _selectedCategory;
+  String? _selectedCategory;
   bool _isSaving = false;
   String? _errorText;
 
@@ -315,10 +455,7 @@ class _BookFormDialogState extends State<_BookFormDialog> {
     _coverCtrl = TextEditingController(text: book?.coverUrl ?? '');
     _pdfCtrl = TextEditingController(text: book?.pdfUrl ?? '');
     _copiesCtrl = TextEditingController(text: '${book?.totalCopies ?? 3}');
-    _selectedCategory =
-        (book != null && _categories.contains(book.category))
-            ? book.category
-            : _categories.first;
+    _selectedCategory = book?.category;
   }
 
   @override
@@ -334,6 +471,10 @@ class _BookFormDialogState extends State<_BookFormDialog> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedCategory == null || _selectedCategory!.isEmpty) {
+      setState(() => _errorText = 'សូមជ្រើសរើស ឬបង្កើតប្រភេទសៀវភៅជាមុនសិន!');
+      return;
+    }
 
     setState(() {
       _isSaving = true;
@@ -348,8 +489,8 @@ class _BookFormDialogState extends State<_BookFormDialog> {
     if (existing == null) {
       nextAvailable = safeTotal;
     } else {
-      final borrowedCount =
-          (existing.totalCopies - existing.availableCopies).clamp(0, existing.totalCopies);
+      final borrowedCount = (existing.totalCopies - existing.availableCopies)
+          .clamp(0, existing.totalCopies);
       nextAvailable = (safeTotal - borrowedCount).clamp(0, safeTotal);
     }
 
@@ -357,7 +498,7 @@ class _BookFormDialogState extends State<_BookFormDialog> {
       id: existing?.id ?? '',
       title: _titleCtrl.text.trim(),
       author: _authorCtrl.text.trim(),
-      category: _selectedCategory,
+      category: _selectedCategory!,
       description: _descCtrl.text.trim(),
       coverUrl: BookService.convertToDirectUrl(_coverCtrl.text),
       pdfUrl: BookService.convertToDirectUrl(_pdfCtrl.text),
@@ -417,16 +558,44 @@ class _BookFormDialogState extends State<_BookFormDialog> {
                 decoration: InputDecoration(labelText: AppLocale.t('author')),
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedCategory,
-                decoration: InputDecoration(labelText: AppLocale.t('category')),
-                items: _categories
-                    .map(
-                      (cat) => DropdownMenuItem(value: cat, child: Text(cat)),
-                    )
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) setState(() => _selectedCategory = val);
+              StreamBuilder<List<String>>(
+                stream: widget.categoryService.getCategoriesStream(),
+                builder: (context, snapshot) {
+                  final categories = snapshot.data ?? [];
+                  if (categories.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'មិនទាន់មានប្រភេទសៀវភៅទេ។ សូមចុច Icon ប្រភេទ (Catalog) នៅលើ AppBar ដើម្បីបង្កើតជាមុនសិន!',
+                        style: TextStyle(color: Colors.orange, fontSize: 12.5),
+                      ),
+                    );
+                  }
+
+                  final validValue = (_selectedCategory != null &&
+                          categories.contains(_selectedCategory))
+                      ? _selectedCategory!
+                      : categories.first;
+
+                  // ធានាថា _selectedCategory មានតម្លៃជានិច្ច
+                  _selectedCategory = validValue;
+
+                  return DropdownButtonFormField<String>(
+                    initialValue: validValue,
+                    decoration:
+                        InputDecoration(labelText: AppLocale.t('category')),
+                    items: categories
+                        .map(
+                          (cat) => DropdownMenuItem(
+                            value: cat,
+                            child: Text(cat),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _selectedCategory = val);
+                    },
+                  );
                 },
               ),
               const SizedBox(height: 8),

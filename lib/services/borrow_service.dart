@@ -12,7 +12,19 @@ class BorrowService {
     required String bookTitle,
     required String bookCoverUrl,
   }) async {
-    // ពិនិត្យមើលថាតើនិស្សិតកំពុងខ្ចី ឬស្នើសុំសៀវភៅនេះរួចហើយឬនៅ
+    // 1. ពិនិត្យមើលសៀវភៅ និងស្តុកជាមុនសិន
+    DocumentSnapshot bookSnap = await _db.collection('books').doc(bookId).get();
+    if (!bookSnap.exists) {
+      throw Exception('រកមិនឃើញសៀវភៅនេះក្នុងប្រព័ន្ធទេ។');
+    }
+
+    final bookData = bookSnap.data() as Map<String, dynamic>? ?? {};
+    final int availableCopies = (bookData['availableCopies'] ?? 0).toInt();
+    if (availableCopies <= 0) {
+      throw Exception('សៀវភៅនេះអស់ពីស្តុកហើយ មិនអាចស្នើសុំខ្ចីបានទេ។');
+    }
+
+    // 2. ពិនិត្យមើលថាតើនិស្សិតកំពុងខ្ចី ឬស្នើសុំសៀវភៅនេះរួចហើយឬនៅ
     QuerySnapshot existing = await _db
         .collection('borrow_records')
         .where('userId', isEqualTo: userId)
@@ -24,6 +36,7 @@ class BorrowService {
       throw Exception('អ្នកបានស្នើសុំ ឬកំពុងខ្ចីសៀវភៅនេះរួចហើយ។');
     }
 
+    // 3. បង្កើតសំណើខ្ចីថ្មី
     BorrowModel record = BorrowModel(
       id: '',
       userId: userId,
@@ -39,7 +52,11 @@ class BorrowService {
   }
 
   // Admin: អនុម័តការខ្ចី និងកាត់ស្តុកសៀវភៅ (ប្រើ Firestore Transaction)
-  Future<void> approveBorrow(String recordId, String bookId, {int borrowDays = 7}) async {
+  Future<void> approveBorrow(
+    String recordId,
+    String bookId, {
+    int borrowDays = 7,
+  }) async {
     DocumentReference bookRef = _db.collection('books').doc(bookId);
     DocumentReference recordRef = _db.collection('borrow_records').doc(recordId);
 
@@ -48,7 +65,9 @@ class BorrowService {
       if (!recordSnap.exists) {
         throw Exception('រកមិនឃើញសំណើខ្ចីនេះក្នុងប្រព័ន្ធទេ។');
       }
-      if (recordSnap.get('status') != 'pending') {
+
+      final recordData = recordSnap.data() as Map<String, dynamic>? ?? {};
+      if (recordData['status'] != 'pending') {
         throw Exception('សំណើនេះត្រូវបានដំណើរការរួចហើយ។');
       }
 
@@ -57,7 +76,8 @@ class BorrowService {
         throw Exception('រកមិនឃើញសៀវភៅនេះក្នុងប្រព័ន្ធទេ។');
       }
 
-      int available = (bookSnap.get('availableCopies') ?? 0).toInt();
+      final bookData = bookSnap.data() as Map<String, dynamic>? ?? {};
+      int available = (bookData['availableCopies'] ?? 0).toInt();
       if (available <= 0) {
         throw Exception('សៀវភៅនេះអស់ពីស្តុកហើយ មិនអាចអនុម័តបានទេ។');
       }
@@ -81,7 +101,9 @@ class BorrowService {
       if (!recordSnap.exists) {
         throw Exception('រកមិនឃើញសំណើខ្ចីនេះក្នុងប្រព័ន្ធទេ។');
       }
-      if (recordSnap.get('status') != 'pending') {
+
+      final recordData = recordSnap.data() as Map<String, dynamic>? ?? {};
+      if (recordData['status'] != 'pending') {
         throw Exception('សំណើនេះត្រូវបានដំណើរការរួចហើយ។');
       }
 
@@ -99,14 +121,17 @@ class BorrowService {
       if (!recordSnap.exists) {
         throw Exception('រកមិនឃើញកំណត់ត្រាខ្ចីនេះក្នុងប្រព័ន្ធទេ។');
       }
-      if (recordSnap.get('status') != 'borrowed') {
+
+      final recordData = recordSnap.data() as Map<String, dynamic>? ?? {};
+      if (recordData['status'] != 'borrowed') {
         throw Exception('កំណត់ត្រានេះមិនមែនស្ថានភាពកំពុងខ្ចីទេ។');
       }
 
       DocumentSnapshot bookSnap = await transaction.get(bookRef);
       if (bookSnap.exists) {
-        int available = (bookSnap.get('availableCopies') ?? 0).toInt();
-        int total = (bookSnap.get('totalCopies') ?? available + 1).toInt();
+        final bookData = bookSnap.data() as Map<String, dynamic>? ?? {};
+        int available = (bookData['availableCopies'] ?? 0).toInt();
+        int total = (bookData['totalCopies'] ?? available + 1).toInt();
         int nextAvailable = (available + 1).clamp(0, total);
         transaction.update(bookRef, {'availableCopies': nextAvailable});
       }
