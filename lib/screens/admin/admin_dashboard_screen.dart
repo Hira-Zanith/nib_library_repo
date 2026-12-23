@@ -127,71 +127,30 @@ class AdminDashboardScreen extends StatelessWidget {
                         title: Text(item.bookTitle),
                         subtitle: Text('${item.userName} • ${item.status}'),
                         trailing: item.status == 'pending'
-                            ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'បដិសេធ',
-                                    icon: Icon(
-                                      Icons.close,
-                                      color: Colors.red.shade700,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await borrowService.rejectBorrow(
-                                          item.id,
-                                        );
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'បានបដិសេធសំណើខ្ចីរួចរាល់!',
-                                            ),
-                                          ),
-                                        );
-                                      } catch (e) {
-                                        if (!context.mounted) return;
-                                        final msg = e
-                                            .toString()
-                                            .replaceFirst('Exception: ', '');
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(content: Text(msg)),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  FilledButton(
-                                    onPressed: () async {
-                                      try {
-                                        await borrowService.approveBorrow(
-                                          item.id,
-                                          item.bookId,
-                                        );
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'បានអនុម័តសំណើខ្ចីរួចរាល់!',
-                                            ),
-                                          ),
-                                        );
-                                      } catch (e) {
-                                        if (!context.mounted) return;
-                                        final msg = e
-                                            .toString()
-                                            .replaceFirst('Exception: ', '');
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(content: Text(msg)),
-                                        );
-                                      }
-                                    },
-                                    child: Text(AppLocale.t('approve')),
-                                  ),
-                                ],
+                            ? FilledButton(
+                                onPressed: () async {
+                                  try {
+                                    await borrowService.approveBorrow(
+                                      item.id,
+                                      item.bookId,
+                                    );
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('បានអនុម័តសំណើខ្ចីរួចរាល់!'),
+                                      ),
+                                    );
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    final msg = e
+                                        .toString()
+                                        .replaceFirst('Exception: ', '');
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(msg)),
+                                    );
+                                  }
+                                },
+                                child: Text(AppLocale.t('approve')),
                               )
                             : item.status == 'borrowed'
                                 ? OutlinedButton(
@@ -223,15 +182,10 @@ class AdminDashboardScreen extends StatelessWidget {
                                     },
                                     child: Text(AppLocale.t('mark_returned')),
                                   )
-                                : item.status == 'rejected'
-                                    ? Icon(
-                                        Icons.cancel,
-                                        color: Colors.red.shade700,
-                                      )
-                                    : const Icon(
-                                        Icons.check_circle,
-                                        color: Colors.green,
-                                      ),
+                                : const Icon(
+                                    Icons.check_circle,
+                                    color: Colors.green,
+                                  ),
                       ),
                     );
                   },
