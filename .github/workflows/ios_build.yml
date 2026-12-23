@@ -1,5 +1,3 @@
-mkdir .github\workflows -Force
-@"
 name: Build iOS (No Codesign)
 
 on:
@@ -38,4 +36,3 @@ jobs:
         with:
           name: NIB-Library-iOS
           path: build/ios/iphoneos/nib_library_unsigned.ipa
-"@ | Set-Content .github\workflows\ios_build.yml -Encoding UTF8
