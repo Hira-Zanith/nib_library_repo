@@ -7,14 +7,17 @@ class BookService {
 
   // ទាញបញ្ជីសៀវភៅទាំងអស់បែប Real-time (សម្រាប់ Home Screen)
   Stream<List<BookModel>> getBooksStream({String? category}) {
-    Query query = _booksRef.orderBy('createdAt', descending: true);
-    if (category != null && category.isNotEmpty && category != 'All') {
-      query = query.where('category', isEqualTo: category);
-    }
+    Query query = (category != null && category.isNotEmpty && category != 'All')
+        ? _booksRef.where('category', isEqualTo: category)
+        : _booksRef;
+
     return query.snapshots().map((snapshot) {
-      return snapshot.docs
-          .map((doc) => BookModel.fromMap(doc.data() as Map<String, dynamic>, doc.id))
+      final books = snapshot.docs
+          .map((doc) =>
+              BookModel.fromMap(doc.data() as Map<String, dynamic>, doc.id))
           .toList();
+      books.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return books;
     });
   }
 

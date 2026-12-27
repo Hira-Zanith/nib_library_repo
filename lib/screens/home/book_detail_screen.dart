@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_locale.dart';
 import '../../models/book_model.dart';
+import '../../navigation/app_navigator.dart';
 import '../../services/auth_service.dart';
 import '../../services/book_service.dart';
 import '../../services/borrow_service.dart';
-import 'pdf_reader_screen.dart';
 
 class BookDetailScreen extends StatefulWidget {
   final BookModel book;
@@ -83,28 +83,30 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: coverUrl.isNotEmpty
-                    ? Image.network(
-                        coverUrl,
-                        height: 240,
-                        width: 170,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return Container(
-                            height: 240,
-                            width: 170,
-                            color: const Color(0xFFE2E8F0),
-                            child: const Center(
+              child: Container(
+                height: 260,
+                width: 190,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: coverUrl.isNotEmpty
+                      ? Image.network(
+                          coverUrl,
+                          fit: BoxFit.contain,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return const Center(
                               child: CircularProgressIndicator(),
-                            ),
-                          );
-                        },
-                        errorBuilder: (_, _, _) => _buildCoverPlaceholder(),
-                      )
-                    : _buildCoverPlaceholder(),
+                            );
+                          },
+                          errorBuilder: (_, _, _) => _buildCoverPlaceholder(),
+                        )
+                      : _buildCoverPlaceholder(),
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -157,17 +159,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (widget.book.pdfUrl.isNotEmpty)
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PdfReaderScreen(
-                              title: widget.book.title,
-                              pdfUrl: widget.book.pdfUrl,
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: () => AppNavigator.toPdfReader(
+                        context,
+                        title: widget.book.title,
+                        pdfUrl: widget.book.pdfUrl,
+                      ),
                       icon: const Icon(Icons.picture_as_pdf),
                       label: Text(AppLocale.t('read_ebook')),
                       style: OutlinedButton.styleFrom(

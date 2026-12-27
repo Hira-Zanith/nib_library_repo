@@ -28,11 +28,16 @@ class BorrowService {
     QuerySnapshot existing = await _db
         .collection('borrow_records')
         .where('userId', isEqualTo: userId)
-        .where('bookId', isEqualTo: bookId)
-        .where('status', whereIn: ['pending', 'borrowed'])
         .get();
 
-    if (existing.docs.isNotEmpty) {
+    final hasActiveBorrow = existing.docs.any((doc) {
+      final data = doc.data() as Map<String, dynamic>? ?? {};
+      final status = data['status'];
+      return data['bookId'] == bookId &&
+          (status == 'pending' || status == 'borrowed');
+    });
+
+    if (hasActiveBorrow) {
       throw Exception('អ្នកបានស្នើសុំ ឬកំពុងខ្ចីសៀវភៅនេះរួចហើយ។');
     }
 
@@ -148,11 +153,14 @@ class BorrowService {
     return _db
         .collection('borrow_records')
         .where('userId', isEqualTo: userId)
-        .orderBy('requestDate', descending: true)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => BorrowModel.fromMap(doc.data(), doc.id))
-            .toList());
+        .map((snap) {
+      final records = snap.docs
+          .map((doc) => BorrowModel.fromMap(doc.data(), doc.id))
+          .toList();
+      records.sort((a, b) => b.requestDate.compareTo(a.requestDate));
+      return records;
+    });
   }
 
   // Admin: មើលសំណើខ្ចី និងប្រវត្តិខ្ចីទាំងអស់
