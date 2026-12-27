@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import '../admin/admin_dashboard_screen.dart';
-import '../borrow/borrow_history_screen.dart';
-import '../../localization/app_locale.dart';
-import '../../models/user_model.dart';
-import '../profile/profile_screen.dart';
-import '../../services/auth_service.dart';
-import 'home_screen.dart';
+import '../localization/app_locale.dart';
+import '../models/user_model.dart';
+import '../screens/admin/admin_dashboard_screen.dart';
+import '../screens/borrow/borrow_history_screen.dart';
+import '../screens/category/categories_screen.dart';
+import '../screens/home/home_screen.dart';
+import '../screens/profile/profile_screen.dart';
+import '../services/auth_service.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -43,14 +44,17 @@ class _MainNavigationState extends State<MainNavigation> {
 
         final screens = [
           const HomeScreen(),
+          const CategoriesScreen(),
           isAdmin ? const AdminDashboardScreen() : const BorrowHistoryScreen(),
           const ProfileScreen(),
         ];
 
+        final safeIndex = _currentIndex.clamp(0, screens.length - 1);
+
         return Scaffold(
-          body: screens[_currentIndex],
+          body: screens[safeIndex],
           bottomNavigationBar: NavigationBar(
-            selectedIndex: _currentIndex,
+            selectedIndex: safeIndex,
             onDestinationSelected: (index) =>
                 setState(() => _currentIndex = index),
             destinations: [
@@ -58,6 +62,11 @@ class _MainNavigationState extends State<MainNavigation> {
                 icon: const Icon(Icons.menu_book_outlined),
                 selectedIcon: const Icon(Icons.menu_book),
                 label: AppLocale.t('nav_library'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.category_outlined),
+                selectedIcon: const Icon(Icons.category),
+                label: AppLocale.t('nav_categories'),
               ),
               NavigationDestination(
                 icon: Icon(

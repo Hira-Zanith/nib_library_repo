@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_locale.dart';
+import '../../navigation/app_navigator.dart';
 import '../../services/auth_service.dart';
-import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -139,12 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                        );
-                      },
+                      onPressed: () => AppNavigator.toRegister(context),
                       child: Text(AppLocale.t('register_prompt')),
                     ),
                   ],

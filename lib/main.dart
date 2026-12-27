@@ -4,7 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'localization/app_locale.dart';
 import 'screens/auth/login_screen.dart';
-import 'screens/home/main_navigation.dart';
+import 'navigation/main_navigation.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
